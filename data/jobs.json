@@ -1,0 +1,55 @@
+[
+  {
+    "id": "junior-ai-engineer",
+    "active": true,
+    "title": "Junior AI Engineer",
+    "description": "We are looking for a Junior AI Engineer to develop AI-powered applications.",
+    "required_skills": [
+      "Python",
+      "SQL",
+      "Machine Learning",
+      "REST API",
+      "LLM / Generative AI"
+    ],
+    "preferred_skills": [
+      "FastAPI",
+      "Pydantic",
+      "Git/GitHub"
+    ],
+    "min_experience_years": 0.0
+  },
+  {
+    "id": "9404ccb8e22948a28ac3e9f143b3b811",
+    "active": true,
+    "created_at": "2026-12-01",
+    "title": "Junior Python Backend Developer",
+    "description": "We are looking for a Junior Python Backend Developer to help build, maintain, and improve backend services and RESTful APIs.",
+    "required_skills": [
+      "Bachelor's degree in Computer Science",
+      "Computer Engineering",
+      "Software Engineering",
+      "or a related field.",
+      "Basic-to-intermediate Python programming skills.",
+      "Understanding of REST APIs",
+      "HTTP methods",
+      "and status codes.",
+      "Familiarity with FastAPI",
+      "Flask",
+      "or Django.",
+      "Basic SQL and relational database knowledge.",
+      "Familiarity with Git and GitHub.",
+      "Problem-solving skills and willingness to learn."
+    ],
+    "preferred_skills": [
+      "Experience with Pydantic and SQLAlchemy.",
+      "PostgreSQL or MySQL knowledge.",
+      "Familiarity with pytest and Postman.",
+      "Basic Docker knowledge.",
+      "Understanding of authentication",
+      "environment variables",
+      "and API security fundamentals.",
+      "Personal backend projects on GitHub."
+    ],
+    "min_experience_years": 3.0
+  }
+]

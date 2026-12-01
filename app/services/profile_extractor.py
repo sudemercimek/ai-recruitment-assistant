@@ -1,24 +1,17 @@
 
-import os
-
-from dotenv import load_dotenv
-from google import genai
 from google.genai import types
 
 from app.models.candidate import CandidateProfile
-
-load_dotenv()
-
-api_key = os.getenv("GEMINI_API_KEY")
-
-if not api_key:
-    raise ValueError("GEMINI_API_KEY bulunamadı. .env dosyasını kontrol edin.")
-
-client = genai.Client(api_key=api_key)
+from app.services.gemini_config import create_gemini_client, generate_gemini_content
 
 
 def extract_candidate_profile(cv_text: str) -> CandidateProfile:
-    response = client.models.generate_content(
+    if not cv_text.strip():
+        raise ValueError("CV text is empty.")
+
+    client = create_gemini_client()
+    response = generate_gemini_content(
+        client,
         model="gemini-3.5-flash-lite",
         contents=f"""
         Extract candidate information from the CV below.
@@ -36,4 +29,10 @@ def extract_candidate_profile(cv_text: str) -> CandidateProfile:
         ),
     )
 
-    return CandidateProfile.model_validate_json(response.text)
+    if not response.text:
+        raise ValueError("Gemini returned an empty candidate profile.")
+
+    profile = CandidateProfile.model_validate_json(response.text)
+    if not profile.full_name.strip():
+        raise ValueError("Extracted candidate profile is missing a name.")
+    return profile

@@ -3,3 +3,7 @@
 __pycache__/
 .pytest_cache/
 .idea/
+data/cvs/
+data/interviews.json
+data/matching_scores.json
+data/cvs/
