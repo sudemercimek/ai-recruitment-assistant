@@ -1,11 +1,11 @@
+"""A small REST API. The HR interface itself is the Streamlit app."""
+from fastapi import FastAPI, File, HTTPException, UploadFile
 
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from app import repository
+from app.cv_reader import read_cv
+from app.scoring import rank_candidates
 
-from app.services.document import extract_text_from_file
-from pypdf.errors import PdfReadError
-
-
-app = FastAPI(title="AI Recruitment Assistant")
+app = FastAPI(title="AI Recruitment Assistant API")
 
 
 @app.get("/")
@@ -20,56 +20,38 @@ def health_check():
 
 @app.post("/upload-cv")
 async def upload_cv(file: UploadFile = File(...)):
-    if not file.filename:
-        raise HTTPException(
-            status_code=400,
-            detail="Filename is missing"
-        )
-
-    file_extension = file.filename.lower().rsplit(".", 1)[-1]
-
-    if file_extension not in ["pdf", "txt"]:
-        raise HTTPException(
-            status_code=400,
-            detail="Only PDF and TXT files are supported"
-        )
-
-    file_content = await file.read()
-
-    if not file_content:
-        raise HTTPException(
-            status_code=400,
-            detail="Uploaded file is empty"
-        )
-
-    if file_extension == "pdf" and not file_content.startswith(b"%PDF-"):
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid PDF file"
-        )
-
+    """Extract the text of a PDF or TXT CV."""
+    content = await file.read()
     try:
-        extracted_text = extract_text_from_file(
-            file_content,
-            file_extension
-        )
-    except (ValueError, UnicodeDecodeError, PdfReadError) as error:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Could not extract text: {str(error)}"
-        )
-
-    if not extracted_text.strip():
-        raise HTTPException(
-            status_code=400,
-            detail="No readable text found in the uploaded file"
-        )
-
+        text = read_cv(file.filename or "", content)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     return {
         "filename": file.filename,
-        "file_type": file_extension,
-        "file_size": len(file_content),
-        "extracted_text": extracted_text,
-        "character_count": len(extracted_text),
-        "message": "File uploaded and processed successfully"
+        "file_size": len(content),
+        "character_count": len(text),
+        "extracted_text": text,
     }
+
+
+@app.get("/jobs")
+def list_jobs():
+    return repository.list_jobs()
+
+
+@app.get("/jobs/{job_id}/ranking")
+def job_ranking(job_id: str):
+    """Rank all candidates for a job (no AI used, scores come from the rules)."""
+    job = repository.get_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    ranked = rank_candidates(repository.list_candidates(), job)
+    return [
+        {
+            "rank": position,
+            "candidate_id": candidate.id,
+            "full_name": candidate.full_name,
+            "score": result.model_dump(),
+        }
+        for position, (candidate, result) in enumerate(ranked, start=1)
+    ]

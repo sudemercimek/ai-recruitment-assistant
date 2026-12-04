@@ -1,8 +1,10 @@
+streamlit==1.68.0
+fastapi==0.165.1
+uvicorn==0.55.0
+python-multipart==0.0.34
 pydantic==2.14.4
-fastapi
-uvicorn
-python-multipart
-pypdf
 google-genai==3.6.1
 python-dotenv==1.2.4
-streamlit
+pypdf==7.2.0
+scikit-learn==1.9.1
+pandas>=2.2
