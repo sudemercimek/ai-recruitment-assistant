@@ -66,7 +66,9 @@ def _split(skills: list[str], candidate_keys: set[str]):
 
 
 def score_candidate(candidate: Candidate, job: Job) -> MatchResult:
-    candidate_keys = set().union(*(skill_keys(s) for s in candidate.skills)) if candidate.skills else set()
+    candidate_keys = set()
+    for skill in candidate.skills:
+        candidate_keys.update(skill_keys(skill))
 
     matched_req, missing_req = _split(job.required_skills, candidate_keys)
     matched_pref, missing_pref = _split(job.preferred_skills, candidate_keys)

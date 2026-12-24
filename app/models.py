@@ -60,6 +60,7 @@ class QuestionScore(BaseModel):
     question_number: int = Field(ge=1, le=QUESTION_COUNT)
     score: int = Field(ge=0, le=4)
     explanation: str = Field(min_length=1)
+    evidence: str = Field(default="", description="Short quote from the answer")
 
 
 class Evaluation(BaseModel):
@@ -95,7 +96,13 @@ class Interview(BaseModel):
     )
     token_hash: str | None = None  # we never store the real token
     deadline: date | None = None
+    expires_at: datetime | None = None
+    invitation_revoked_at: datetime | None = None
+    draft_answers: list[str] = Field(default_factory=list)
     answers: list[str] = Field(default_factory=list)
     submitted_at: datetime | None = None
     match_score: float = 0.0
     evaluation: Evaluation | None = None
+    # Entered by HR, kept separate from the AI evaluation.
+    hr_score: int | None = Field(default=None, ge=0, le=100)
+    hr_notes: str = ""

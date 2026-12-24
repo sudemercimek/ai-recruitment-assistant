@@ -31,9 +31,12 @@ def test_deleting_candidate_deletes_interviews(job, strong_candidate):
 
 
 def test_one_interview_per_job_and_candidate(job, strong_candidate):
-    repository.save_interview(make_interview(job, strong_candidate))
-    repository.save_interview(make_interview(job, strong_candidate))
+    repository.save_job(job)
+    repository.save_candidate(strong_candidate)
+    first = repository.save_interview(make_interview(job, strong_candidate))
+    second = repository.save_interview(make_interview(job, strong_candidate))
     assert len(repository.list_interviews()) == 1
+    assert second.id == first.id
 
 
 def test_sample_data_loads_once_without_duplicates():
