@@ -2,7 +2,7 @@
 from io import BytesIO
 
 from pypdf import PdfReader
-from pypdf.errors import PdfReadError
+from pypdf.errors import PyPdfError
 
 from app.config import MAX_CV_BYTES
 
@@ -18,7 +18,12 @@ def read_cv(filename: str, content: bytes) -> str:
         raise ValueError("The file is larger than 10 MB.")
 
     if extension == "txt":
-        text = content.decode("utf-8-sig", errors="replace")
+        if content.startswith(b"%PDF-") or b"\x00" in content:
+            raise ValueError("The file content does not match a TXT file.")
+        try:
+            text = content.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raise ValueError("The TXT file is not valid UTF-8 text.") from None
     else:
         if not content.startswith(b"%PDF-"):
             raise ValueError("This is not a valid PDF file.")
@@ -27,8 +32,8 @@ def read_cv(filename: str, content: bytes) -> str:
             if reader.is_encrypted:
                 raise ValueError("Encrypted PDF files are not supported.")
             text = "\n".join(page.extract_text() or "" for page in reader.pages)
-        except PdfReadError as error:
-            raise ValueError(f"The PDF could not be read: {error}") from error
+        except PyPdfError:
+            raise ValueError("The PDF could not be read.") from None
 
     if not text.strip():
         raise ValueError(

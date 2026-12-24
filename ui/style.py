@@ -1,16 +1,16 @@
-"""A little CSS for a soft look: rounded cards and light shadows."""
+"""A few layout rules. Colors and fonts live in .streamlit/config.toml."""
 import streamlit as st
 
 CSS = """
 <style>
-[data-testid="stSidebar"] { border-right: 1px solid #E3E8F4; }
-[data-testid="stMetric"] {
-    background: #FFFFFF; border: 1px solid #E3E8F4; border-radius: 14px;
-    padding: 14px 18px; box-shadow: 0 1px 4px rgba(27, 37, 64, 0.06);
+[data-testid="stMainBlockContainer"] { max-width: 1040px; padding-top: 3.5rem; }
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1.05rem; }
+[data-testid="stMetric"], [data-testid="stForm"], [data-testid="stExpander"] details {
+    background: #FFFFFF;
 }
-[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 14px; }
-.stButton > button, .stDownloadButton > button { border-radius: 10px; }
-h1, h2, h3 { letter-spacing: -0.01em; }
+[data-testid="stMetric"] { padding: 0.9rem 1.1rem; border-radius: 0.5rem; }
 </style>
 """
 

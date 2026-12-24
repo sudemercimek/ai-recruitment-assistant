@@ -1,41 +1,87 @@
+"""HR overview built from the current jobs, candidates, and interviews."""
 import streamlit as st
 
-from app import repository
+from app import hr_service
+from ui.helpers import interview_status, session_token
 
 
 def render() -> None:
     st.title("Dashboard")
-    st.caption("A decision-support tool for HR. Final hiring decisions stay with people.")
+    st.caption("A clear view of your hiring work. Final decisions stay with people.")
 
-    jobs = repository.list_jobs()
-    candidates = repository.list_candidates()
-    interviews = repository.list_interviews()
+    token = session_token()
+    jobs = hr_service.list_jobs(token)
+    candidates = hr_service.list_candidates(token)
+    interviews = hr_service.list_interviews(token)
 
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Active jobs", sum(job.active for job in jobs))
-    col2.metric("Candidates", len(candidates))
-    waiting = sum(i.status in ("invited", "submitted") for i in interviews)
-    col3.metric("Interviews in progress", waiting)
-    col4.metric("Evaluated", sum(i.status == "evaluated" for i in interviews))
+    active_jobs = sum(job.active for job in jobs)
+    pending = sum(interview_status(item) == "Pending" for item in interviews)
+    completed = sum(
+        item.status in {"submitted", "evaluated"} for item in interviews
+    )
+
+    metric_columns = st.columns(4)
+    metric_columns[0].metric("Total candidates", len(candidates))
+    metric_columns[1].metric("Active jobs", active_jobs)
+    metric_columns[2].metric("Pending interviews", pending)
+    metric_columns[3].metric("Completed interviews", completed)
 
     if not jobs and not candidates:
         with st.container(border=True):
             st.write("The database is empty. Load synthetic demo data to try the app.")
             if st.button("Load sample data", type="primary"):
-                repository.load_sample_data()
+                hr_service.load_sample_data(token)
                 st.rerun()
 
-    with st.container(border=True):
-        st.subheader("How it works")
-        st.markdown(
-            "1. **Jobs**: create a job with required and preferred skills.\n"
-            "2. **Candidates**: upload a CV, review the extracted profile, save it.\n"
-            "3. **Ranking**: candidates are scored by rules (no AI) and the top 5 are shortlisted.\n"
-            "4. **Interviews**: generate 10 questions and send a one-time link.\n"
-            "5. **Recommendations**: AI grades the answers (0-4) and shows the top 2.\n"
-            "6. **Human review**: HR makes the final decision."
-        )
-    st.warning(
-        "CV text is sent to Google Gemini. Use synthetic or consented data only. "
-        "AI output can be wrong and must be reviewed by a person."
+    candidate_ids_with_interviews = {item.candidate_id for item in interviews}
+    stages = [
+        ("New", sum(item.id not in candidate_ids_with_interviews for item in candidates)),
+        (
+            "Questions ready",
+            sum(item.status == "questions_generated" for item in interviews),
+        ),
+        ("Invited", pending),
+        ("Completed", sum(item.status == "submitted" for item in interviews)),
+        (
+            "Evaluated",
+            sum(item.status == "evaluated" for item in interviews),
+        ),
+    ]
+    largest_stage = max((count for _, count in stages), default=0)
+
+    pipeline_col, pending_col = st.columns([1.1, 1])
+    with pipeline_col, st.container(border=True):
+        st.subheader("Candidate pipeline")
+        st.caption("Where candidates are in the interview process")
+        if not candidates:
+            st.info("No candidates yet. Add candidates to start the pipeline.")
+        else:
+            for label, count in stages:
+                label_col, bar_col, count_col = st.columns([1.2, 3, 0.35])
+                label_col.write(label)
+                bar_col.progress(count / largest_stage if largest_stage else 0)
+                count_col.write(str(count))
+
+    active_invitations = [
+        item for item in interviews if interview_status(item) == "Pending"
+    ]
+    candidate_names = {candidate.id: candidate.full_name for candidate in candidates}
+    job_names = {job.id: job.title for job in jobs}
+    with pending_col, st.container(border=True):
+        st.subheader("Pending interview invitations")
+        st.caption("Links that are still waiting for answers.")
+        if not active_invitations:
+            st.info("No active invitations are waiting for a response.")
+        for interview in active_invitations[:4]:
+            st.markdown(
+                f"**{candidate_names.get(interview.candidate_id, 'Candidate')}**"
+            )
+            st.caption(
+                f"{job_names.get(interview.job_id, 'Job')} · "
+                f"Link expires {interview.expires_at or 'not available'}"
+            )
+
+    st.caption(
+        "Candidate matching uses transparent rules. AI interview grades are a "
+        "review aid; HR owns the final decision."
     )

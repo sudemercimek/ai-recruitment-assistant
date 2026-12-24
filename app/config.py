@@ -19,10 +19,22 @@ RECOMMENDATION_COUNT = 2
 QUESTION_COUNT = 10
 MAX_CV_BYTES = 10 * 1024 * 1024
 MAX_ANSWER_CHARS = 3000
+SESSION_TTL_HOURS = 8
 
 
-def database_path() -> Path:
-    return Path(os.getenv("DATABASE_PATH", ROOT / "data" / "app.db"))
+def database_url() -> str:
+    value = os.getenv("DATABASE_URL", "").strip()
+    if not value:
+        raise RuntimeError("DATABASE_URL is not set.")
+    # Hosting services often give "postgres://..."; we use the psycopg 3 driver.
+    for prefix in ("postgres://", "postgresql://"):
+        if value.startswith(prefix):
+            return "postgresql+psycopg://" + value[len(prefix):]
+    return value
+
+
+def api_key() -> str:
+    return os.getenv("API_KEY", "").strip()
 
 
 def gemini_api_key() -> str:
@@ -34,8 +46,8 @@ def gemini_model() -> str:
 
 
 def app_base_url() -> str:
-    return os.getenv("APP_BASE_URL", "http://localhost:8501").rstrip("/")
-
-
-def app_password() -> str:
-    return os.getenv("APP_PASSWORD", "")
+    return (
+        os.getenv("APP_BASE_URL")
+        or os.getenv("RENDER_EXTERNAL_URL")
+        or "http://localhost:8501"
+    ).rstrip("/")
